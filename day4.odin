@@ -1,7 +1,6 @@
 package aoc25
 
 import "base:runtime"
-import "core:mem"
 import "core:fmt"
 import "core:log"
 import "core:os"
