@@ -103,20 +103,26 @@ main :: proc() {
     }
     merge_ranges(&ranges)
 
-    count := 0
+    fresh_count := 0
     nums_it := input[delim+2:]
     for line in strings.split_lines_iterator(&nums_it) {
         num, ok := strconv.parse_int(line)
         assert(ok)
         for range in ranges {
             if range_includes(range, num) {
-                count += 1
+                fresh_count += 1
                 break
             }
         }
     }
 
-    fmt.println("Part 1:", count)
+    fresh_id_count := 0
+    for range in ranges {
+        fresh_id_count += range.max - range.min + 1
+    }
+
+    fmt.println("Part 1:", fresh_count)
+    fmt.println("Part 2:", fresh_id_count)
 }
 
 @(test)
@@ -179,4 +185,21 @@ day5_example_part1 :: proc(t: ^testing.T) {
     }
 
     testing.expect_value(t, count, 3)
+}
+
+@(test)
+range_count :: proc(t: ^testing.T) {
+    input := "3-5\n10-14\n16-20\n12-18\n"
+
+    ranges := make([dynamic]Range, context.temp_allocator)
+    for line in strings.split_lines_iterator(&input) {
+        append(&ranges, range_from_string(line))
+    }
+    merge_ranges(&ranges)
+
+    count := 0
+    for range in ranges {
+        count += range.max - range.min + 1
+    }
+    testing.expect_value(t, count, 14)
 }
