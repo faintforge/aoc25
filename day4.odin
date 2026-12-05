@@ -1,5 +1,6 @@
 package aoc25
 
+import "base:runtime"
 import "core:mem"
 import "core:fmt"
 import "core:log"
@@ -50,6 +51,45 @@ construct_neighbor_map :: proc(input_map: string, allocator := context.allocator
     return result, width, height
 }
 
+count_removed :: proc(input_map: string) -> int {
+    runtime.DEFAULT_TEMP_ALLOCATOR_TEMP_GUARD()
+
+    nmap, width, height := construct_neighbor_map(input_map, context.temp_allocator)
+
+    removed := 0
+    for {
+        removed_this_iteration := 0
+        for y in 0..<height {
+            for x in 0..<width {
+                cell := nmap[x+y*width]
+                if cell & ROLL_MASK != 0 && cell&~ROLL_MASK < 4 {
+                    for dy in -1..=1 {
+                        for dx in -1..=1 {
+                            neighbor_x := x+dx
+                            neighbor_y := y+dy
+
+                            if neighbor_x < 0 || neighbor_x >= width { continue }
+                            if neighbor_y < 0 || neighbor_y >= height { continue }
+
+                            nmap[neighbor_x+neighbor_y*width] -= 1
+                        }
+                    }
+                    nmap[x+y*width] = 0
+
+                    removed_this_iteration += 1
+                }
+            }
+        }
+        removed += removed_this_iteration
+
+        if removed_this_iteration == 0 {
+            break
+        }
+    }
+
+    return removed
+}
+
 main :: proc() {
     when ODIN_DEBUG {
         context.logger = log.create_console_logger()
@@ -61,33 +101,24 @@ main :: proc() {
     }
     defer delete(input_raw)
 
-    input := string(input_raw)
-    nmap, width, height := construct_neighbor_map(input)
-    count := 0
-    for cell, i in nmap {
-        if cell & ROLL_MASK != 0 && cell & ~ROLL_MASK < 4 {
-            count += 1
+    {
+        input := string(input_raw)
+        nmap, width, height := construct_neighbor_map(input)
+        count := 0
+        for cell, i in nmap {
+            if cell & ROLL_MASK != 0 && cell & ~ROLL_MASK < 4 {
+                count += 1
+            }
         }
+        fmt.println("Part 1:", count)
     }
 
-    // for y in 0..<height {
-    //     for x in 0..<width {
-    //         cell := nmap[x+y*width]
-    //         fmt.printf("%v ", cell)
-    //         // if cell < 4 {
-    //         //     fmt.print("x")
-    //         // } else {
-    //         //     fmt.print(".")
-    //         // }
-    //     }
-    //     fmt.println()
-    // }
-
-    fmt.println("Part 1:", count)
+    removed := count_removed(string(input_raw))
+    fmt.println("Part 2:", removed)
 }
 
 @(test)
-example_part1 :: proc(t: ^testing.T) {
+day4_example_part1 :: proc(t: ^testing.T) {
     input := """
     ..@@.@@@@.
     @@@.@.@.@@
@@ -111,4 +142,23 @@ example_part1 :: proc(t: ^testing.T) {
     }
 
     testing.expect_value(t, count, 13)
+}
+
+@(test)
+day4_example_part2 :: proc(t: ^testing.T) {
+    input := """
+    ..@@.@@@@.
+    @@@.@.@.@@
+    @@@@@.@.@@
+    @.@@@@..@.
+    @@.@@@@.@@
+    .@@@@@@@.@
+    .@.@.@.@@@
+    @.@@@.@@@@
+    .@@@@@@@@.
+    @.@.@@@.@.
+    """
+
+    removed := count_removed(input)
+    testing.expect_value(t, removed, 43)
 }
